@@ -1,0 +1,23 @@
+# Python-generated files
+__pycache__/
+*.py[oc]
+build/
+dist/
+wheels/
+*.egg-info
+*.ruff_cache/
+
+# Virtual environments
+.venv
+
+# Environment variables
+.env 
+
+# Data 
+data/ 
+
+# Training output
+runs/
+
+# One-off research scripts
+research/

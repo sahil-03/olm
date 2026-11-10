@@ -1,0 +1,18 @@
+[project]
+name = "dynamics"
+version = "0.1.0"
+description = "Add your description here"
+readme = "README.md"
+requires-python = ">=3.12"
+dependencies = [
+    "modal>=1.6.3",
+    "pydantic>=2.14.3",
+    "python-dotenv>=1.2.4",
+    "torch>=2.15.0",
+    "wandb>=0.31.0",
+]
+
+[dependency-groups]
+dev = [
+    "ruff>=0.17.4",
+]
