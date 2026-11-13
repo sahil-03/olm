@@ -2,8 +2,8 @@ from pathlib import Path
 
 import modal
 
-# Shared Modal infrastructure only. Each model family defines its own functions and
-# entrypoints, e.g. language/autoregressive/experiments.py.
+# Shared Modal infrastructure only. Functions and entrypoints are in
+# language/experiments.py.
 
 VOLUME_DIR = Path("/vol")
 WANDB_PROJECT = "oscillator-lm"

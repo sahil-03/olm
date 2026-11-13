@@ -1,4 +1,4 @@
-"""Training utilities shared by every model family. Each family keeps its own loop."""
+"""Optimizer, schedule, RNG, checkpoint and logging utilities."""
 
 import json
 import math
@@ -21,22 +21,33 @@ def pick_device(name: str) -> torch.device:
     return torch.device("mps" if torch.backends.mps.is_available() else "cpu")
 
 
-def skips_decay(name: str) -> bool:
-    # omega and every bias (including all readout-MLP biases) are not decayed.
-    return name == "omega" or name.endswith("bias")
+def skips_decay(parameter: nn.Parameter) -> bool:
+    # Vectors are not decayed: biases, norm weights and frequencies.
+    return parameter.ndim < 2
 
 
 def build_optimizer(model: nn.Module, config: BaseConfig) -> torch.optim.Optimizer:
-    named = [(n, p) for n, p in model.named_parameters() if p.requires_grad]
+    params = [p for p in model.parameters() if p.requires_grad]
     # AdamW shrinks weights by lr * weight_decay per step, so dividing by the peak lr
     # makes decay_per_step the actual per-step shrink at peak lr.
     weight_decay = config.decay_per_step / config.lr
+    # A model may give some parameters their own lr, as a multiple of config.lr
+    # (model.lr_scales(): id(parameter) -> scale). Their decay per step scales with it.
+    scales = getattr(model, "lr_scales", dict)()
+    buckets: dict[tuple[bool, float], list[nn.Parameter]] = {
+        (False, 1.0): [],
+        (True, 1.0): [],
+    }
+    for p in params:
+        buckets.setdefault((skips_decay(p), scales.get(id(p), 1.0)), []).append(p)
     groups = [
         {
-            "params": [p for n, p in named if not skips_decay(n)],
-            "weight_decay": weight_decay,
-        },
-        {"params": [p for n, p in named if skips_decay(n)], "weight_decay": 0.0},
+            "params": group,
+            "weight_decay": 0.0 if skip else weight_decay,
+            "lr": config.lr * scale,
+        }
+        for (skip, scale), group in buckets.items()
+        if group
     ]
     return torch.optim.AdamW(groups, lr=config.lr, betas=(0.9, 0.95))
 
@@ -51,14 +62,6 @@ def build_scheduler(optimizer: torch.optim.Optimizer, config: BaseConfig) -> Lam
         return 0.5 * (1.0 + math.cos(math.pi * progress))
 
     return LambdaLR(optimizer, scale)
-
-
-def bigram_nats(train: Tensor, val: Tensor, vocab_size: int) -> float:
-    train, val = train.cpu(), val.cpu()
-    pairs = torch.bincount(train[:-1] * vocab_size + train[1:], minlength=vocab_size**2)
-    counts = pairs.reshape(vocab_size, vocab_size).float() + 0.1
-    log_probs = (counts / counts.sum(dim=1, keepdim=True)).log()
-    return -log_probs[val[:-1], val[1:]].mean().item()
 
 
 def get_rng_state(device: torch.device) -> dict[str, Tensor]:

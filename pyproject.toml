@@ -6,8 +6,10 @@ readme = "README.md"
 requires-python = ">=3.12"
 dependencies = [
     "modal>=1.6.3",
+    "numpy>=2.5.4",
     "pydantic>=2.14.3",
     "python-dotenv>=1.2.4",
+    "tokenizers>=0.23.3",
     "torch>=2.15.0",
     "wandb>=0.31.0",
 ]
@@ -16,3 +18,7 @@ dependencies = [
 dev = [
     "ruff>=0.17.4",
 ]
+
+[tool.ruff]
+# Archived code that imports modules that no longer exist (see research/archive).
+extend-exclude = ["research/archive"]
