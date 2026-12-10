@@ -13,5 +13,5 @@ volume = modal.Volume.from_name("oscillator-lm")
 image = (
     modal.Image.debian_slim(python_version="3.12")
     .uv_sync()
-    .add_local_python_source("language")
+    .add_local_python_source("language", "models")
 )
